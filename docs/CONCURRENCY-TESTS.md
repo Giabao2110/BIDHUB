@@ -43,6 +43,8 @@ Paths below are relative to `apps/api/src/`.
 | Duplicate close / overdue scheduled / cancelled state | jobs/auction-lifecycle.test.ts; modules/bids/bid-service.test.ts | Concurrent workers and repeated calls; unique winner/no-bid result, catch-up, terminal preservation |
 | Bid COMMIT failure | modules/bids/bid-service.test.ts | Deferred failure injection; bid/state rollback and no accepted event |
 | Close COMMIT failure | modules/bids/bid-service.test.ts | Deferred result trigger fails after result/status writes; full rollback, no event; retry writes one correct result |
+| Cancel holds row before close / close before cancel | modules/admin/concurrency.test.ts | Test UPDATE trigger pauses the first transaction with row locked; lifecycle SKIP LOCKED or HTTP cancel waits; assert terminal status/result/audit/event once |
+| HTTP bid commits before disable | modules/admin/concurrency.test.ts | Bid INSERT trigger plus recursive blocker barrier; disable waits on bidder, accepted history survives, sessions revoked and later HTTP bid denied |
 | Bid versus cancel, permission, session revoke, audit | modules/admin/routes.test.ts | Main baseline races HTTP requests with Promise.all; DB state/event assertions. Deterministic ordering and audit rollback coverage is pending in PR #23 |
 
 ## Pending review and remaining acceptance boundaries
@@ -55,10 +57,9 @@ failure rollback tests. Do not count those tests as merged until integration.
 Run this regression again on the combined main after that review and merge.
 
 This matrix documents current coverage, not a claim that every possible
-schedule is tested. In particular, direct service disable tests do not replace
-all HTTP moderation orderings; cancel/close deterministic ordering and the
-reverse bid-before-disable HTTP ordering are not separately forced here.
-These remain review items when closing BH-19. Successful tests do not establish
+schedule is tested. The reverse disable-before-bid ordering has a direct service test, while
+bid-before-disable additionally exercises real HTTP moderation. Pending PR #23
+still needs integration and combined regression before closing BH-19. Successful tests do not establish
 load latency, staging readiness, frontend recovery or production safety.
 
 Barrier tests observe PostgreSQL lock waiters before releasing their blocker;
