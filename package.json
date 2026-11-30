@@ -3,6 +3,11 @@
   "workspaces": ["apps/*", "packages/*"],
   "engines": {"node": ">=24 <25"},
   "scripts": {
+    "mvp": "node scripts/mvp.mjs",
+    "mvp:accounts": "node scripts/mvp.mjs accounts",
+    "mvp:status": "node scripts/mvp.mjs status",
+    "mvp:verify": "node scripts/mvp.mjs verify",
+    "mvp:stop": "node scripts/mvp.mjs down",
     "doctor": "node scripts/doctor.mjs",
     "dev:web": "npm run dev --workspace @bidhub/web",
     "dev:api": "npm run dev --workspace @bidhub/api",
