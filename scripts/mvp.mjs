@@ -27,7 +27,6 @@ function execute(binary, args, env = process.env, capture = false) {
 
 try {
   if (command !== 'accounts') {
-    execute('docker', ['info', '--format', '{{.ServerVersion}}'], process.env, true);
     // Docker gives DOCKER_CONTEXT precedence over DOCKER_HOST.
     const contextEndpoint = () => JSON.parse(execute('docker',
       ['context', 'inspect', ...(process.env.DOCKER_CONTEXT ? [process.env.DOCKER_CONTEXT] : []),
@@ -35,6 +34,7 @@ try {
     const endpoint = process.env.DOCKER_CONTEXT ? contextEndpoint() :
       (process.env.DOCKER_HOST || contextEndpoint());
     if (!/^(npipe|unix):\/\//.test(endpoint)) throw new Error('MVP demo requires a local Docker endpoint.');
+    execute('docker', ['info', '--format', '{{.ServerVersion}}'], process.env, true);
   }
   if (!existsSync(credentialsPath)) {
     if (command !== 'up') throw new Error('Run npm run mvp first.');
