@@ -4,6 +4,7 @@ import { randomUUID,randomBytes,createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { io } from 'socket.io-client';
+import { capacityHttp } from './capacity-http.mjs';
 const origin='https://bidhub.duckdns.org';
 if(process.env.BIDHUB_ALLOW_CAPACITY_TEST!==origin)throw new Error('Explicit staging opt-in required');
 const db=new pg.Pool({connectionString:process.env.DATABASE_URL,max:3,statement_timeout:5000});
@@ -11,17 +12,14 @@ const run=randomUUID(), users=[], auctions=[], sockets=[];
 const report={startedAt:new Date().toISOString(),scope:'Public HTTPS/WSS from generator co-located in the existing API container; excludes registration/login and Internet client latency',
   caps:{users:61,auctions:11,watchers:50,maxHttpRequests:750,maxResponseBytes:10_000_000},bursts:[],steady:[]};
 let requests=0,bytes=0;
+const transport=capacityHttp(origin);
 const stats=v=>{const a=v.slice().sort((x,y)=>x-y);return {p50Ms:a.length?+a[Math.ceil(a.length*.5)-1].toFixed(2):null,p95Ms:a.length?+a[Math.ceil(a.length*.95)-1].toFixed(2):null};};
 function host(){const v=readFileSync('/proc/stat','utf8').split('\n')[0].split(/\s+/).slice(1).map(Number);
  return {ticks:v.reduce((a,b)=>a+b,0),idle:v[3]+v[4],availableMiB:+readFileSync('/proc/meminfo','utf8').match(/MemAvailable:\s+(\d+)/)[1]/1024};}
 function usage(a,b){return {cpuPercent:+(100*(1-(b.idle-a.idle)/(b.ticks-a.ticks))).toFixed(1),availableMiB:Math.round(b.availableMiB)};}
 async function http(path,options={}){
  if(++requests>750||bytes>10_000_000)throw new Error('Traffic budget reached');
- const from=performance.now();
- try{const r=await fetch(origin+'/api/v1'+path,{...options,signal:AbortSignal.timeout(3000)});const body=await r.arrayBuffer();bytes+=body.byteLength;
-  let data;try{data=JSON.parse(new TextDecoder().decode(body));}catch{}
-  return {status:r.status,ms:performance.now()-from,data,cookies:r.headers.getSetCookie()};
- }catch{return {status:'transport',ms:performance.now()-from};}
+ const result=await transport('/api/v1'+path,options);bytes+=result.byteLength??0;return result;
 }
 function insist(ok,message){if(!ok)throw new Error(message);}
 async function guard(a){const b=host(),observed=usage(a,b);insist(b.availableMiB>512&&observed.cpuPercent<80,'Resource stop threshold');
@@ -95,6 +93,7 @@ try{
  insist(bad===0,'Persisted price/winner mismatch');report.consistencyPass=true;
 }catch(error){report.stopReason=error.message;process.exitCode=1;}
 finally{
+ transport.close();
  for(const s of sockets)s.disconnect();
  try{
   if(auctions.length)await db.query("UPDATE auctions SET status='CANCELLED',was_published=false,version=version+1 WHERE id=ANY($1::uuid[]) AND seller_id=$2 AND NOT EXISTS(SELECT 1 FROM bids b WHERE b.auction_id=auctions.id AND NOT(b.bidder_id=ANY($3::uuid[])))",[auctions,users[0].id,users.map(x=>x.id)]);
