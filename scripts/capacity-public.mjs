@@ -20,8 +20,9 @@ function save() {report.responseBytes=bytes;report.requests=requests;writeFileSy
 try {
   const initial=await request('/api/v1/auctions?page=1&pageSize=20');
   if(initial.status!==200 || !initial.body.items.length) throw new Error('Populated staging list unavailable');
-  const auctionId=initial.body.items[0].id;
-  for(const actors of [5,10,25,50,75,100]) {
+  const auctionId=initial.body.items[0].auction.id;
+  if(typeof auctionId!=='string')throw new Error('Auction list contract mismatch');
+  for(const actors of (process.argv[3]==='sockets' ? [] : [5,10,25,50,75,100])) {
     const results=[],start=performance.now();
     await Promise.all(Array.from({length:actors},async(_,i)=>{
       for(let cycle=0;cycle<3;cycle++) {
@@ -38,7 +39,7 @@ try {
     if(!row.pass || (await request('/api/v1/health/ready')).status!==200)break;
     await sleep(2500);
   }
-  for(const target of [10,25,50,100,200]) {
+  for(const target of (process.argv[4]==='retry100'?[100]:[10,25,50,100,200])) {
     const clients=[],connections=[],joins=[];let disconnected=0;
     try {
       for(let i=0;i<target;i++) {
@@ -52,7 +53,7 @@ try {
           client.once('connect_error',()=>resolve(null));
         }));
         client.on('disconnect',()=>disconnected++);
-        await sleep(75);
+        await sleep(process.argv[4]==='retry100'?200:75);
       }
       const timings=await Promise.all(connections);await sleep(8000);
       const row={target,connected:clients.filter(x=>x.connected).length,joined:joins.filter(Boolean).length,

@@ -57,7 +57,7 @@ try{
  }
  report.watchers=50;
  async function bid(u,id,amount){return http('/auctions/'+id+'/bids',{method:'POST',headers:{Cookie:u.cookie,Origin:origin,'X-CSRF-Token':u.csrf,'Idempotency-Key':randomUUID(),'Content-Type':'application/json'},body:JSON.stringify({amountVnd:String(amount)})});}
- for(const concurrency of [5,10,20,40,60]){
+ for(const concurrency of (process.env.BIDHUB_CAPACITY_DIAGNOSTIC==='60'?[60]:[5,10,20,40,60])){
   const startHost=host(),rows=[];
   for(let repeat=0;repeat<3;repeat++){
    await sleep(3000);
@@ -71,8 +71,9 @@ try{
    const after=Number((await db.query('SELECT count(*) FROM bids WHERE auction_id=$1',[auctions[0]])).rows[0].count);
    insist(accepted===1&&after-before===1,'Bid consistency invariant failed');
    const unexpected=results.filter(x=>![201,409,429].includes(x.status)).length;
-   insist(!unexpected,'Unexpected bid failure stop threshold');
    rows.push({outcomes,...stats(results.map(x=>x.ms)),watchersReceiving:new Set(events.map(x=>x.client)).size,delivery:stats(events.map(x=>x.ms)),dbRowsAdded:after-before});
+   if(unexpected){report.bursts.push({concurrency,waves:rows,resources:await guard(startHost),pass:false});
+    throw new Error('Unexpected bid failure stop threshold');}
    if(results.some(x=>x.status===429))break;
   }
   const row={concurrency,waves:rows,resources:await guard(startHost)};
@@ -96,7 +97,7 @@ try{
 finally{
  for(const s of sockets)s.disconnect();
  try{
-  if(auctions.length)await db.query("UPDATE auctions SET status='CANCELLED',version=version+1 WHERE id=ANY($1::uuid[]) AND seller_id=$2",[auctions,users[0].id]);
+  if(auctions.length)await db.query("UPDATE auctions SET status='CANCELLED',was_published=false,version=version+1 WHERE id=ANY($1::uuid[]) AND seller_id=$2 AND NOT EXISTS(SELECT 1 FROM bids b WHERE b.auction_id=auctions.id AND NOT(b.bidder_id=ANY($3::uuid[])))",[auctions,users[0].id,users.map(x=>x.id)]);
   if(users.length){await db.query('UPDATE sessions SET expires_at=clock_timestamp() WHERE user_id=ANY($1::uuid[])',[users.map(x=>x.id)]);
    await db.query('UPDATE users SET disabled_at=clock_timestamp() WHERE id=ANY($1::uuid[])',[users.map(x=>x.id)]);}
   report.cleanup={syntheticAuctionsCancelled:auctions.length,syntheticUsersDisabled:users.length,sessionsExpired:true};
