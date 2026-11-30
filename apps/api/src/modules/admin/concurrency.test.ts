@@ -38,19 +38,23 @@ test('moderation preserves terminal states and committed bids across competing t
       const { rows: [{ pid }] } = await locker.query('SELECT pg_backend_pid() AS pid');
       return await work(async count => {
         const deadline = Date.now() + 5000;
+        let observed: { waiting: number; pids: number[] } = { waiting: 0, pids: [] };
         while (Date.now() < deadline) {
           const { rows: [row] } = await db.query(`WITH RECURSIVE blocked(pid) AS (
             SELECT pid FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))
             UNION SELECT a.pid FROM pg_stat_activity a JOIN blocked b ON b.pid=ANY(pg_blocking_pids(a.pid))
-          ) SELECT count(*)::integer AS waiting FROM blocked`, [pid]);
+          ) SELECT count(*)::integer AS waiting,
+              coalesce(array_agg(pid ORDER BY pid), ARRAY[]::integer[]) AS pids FROM blocked`, [pid]);
+          observed = row;
           if (row.waiting === count) return;
           await setTimeout(10);
         }
-        assert.fail(`Expected ${count} transactions waiting on the barrier`);
+        assert.fail(`Barrier ${pid}: expected ${count} waiting transactions; observed ${JSON.stringify(observed)}`);
       });
     } finally {
-      await locker.query('ROLLBACK'); // Releasing the barrier lets the real operations finish.
-      locker.release();
+      // Always release the pool connection, including when rollback itself fails.
+      try { await locker.query('ROLLBACK'); }
+      finally { locker.release(); }
     }
   }
 

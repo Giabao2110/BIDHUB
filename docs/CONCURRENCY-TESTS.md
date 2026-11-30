@@ -56,8 +56,9 @@ This branch adds the remaining close and HTTP moderation ordering tests.
 Review and integration of this branch are still required before closing BH-19.
 
 This matrix documents current coverage, not a claim that every possible
-schedule is tested. The reverse disable-before-bid ordering has a direct service test, while
-bid-before-disable additionally exercises real HTTP moderation. Run combined regression again if the integration SHA changes. Successful tests do not establish
+schedule is tested. The reverse disable-before-bid ordering has a direct service
+test, while bid-before-disable additionally exercises real HTTP moderation. Run
+combined regression again if the integration SHA changes. Successful tests do not establish
 load latency, staging readiness, frontend recovery or production safety.
 
 Barrier tests observe PostgreSQL lock waiters before releasing their blocker;
