@@ -10,3 +10,4 @@ playwright-report/
 .DS_Store
 .idea/
 .capacity-private/
+.timeout-private/

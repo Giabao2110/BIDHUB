@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 1,
+  "origin": "https://bidhub.duckdns.org",
+  "proxyCode": "f4bcbc6e32c477ce58440f79f1c29f91982a5662",
+  "probeCode": "5a42e0b7f212e89c7e21f420988f024bb572c33f",
+  "transportDiagnosis": {
+    "startedAt": "2026-11-30T04:59:42.011Z",
+    "concurrency": 60,
+    "timeoutMs": 3000,
+    "phases": [
+      {
+        "name": "fetch-default-dns-cold",
+        "outcomes": {
+          "200": 9,
+          "TimeoutError": 51
+        },
+        "p95Ms": 3000.83,
+        "counters": {
+          "connectStarted": 60,
+          "connected": 9,
+          "bodySent": 9,
+          "headers": 9
+        },
+        "stageCounts": {
+          "dns": 0,
+          "tcp": 0,
+          "tls": 0,
+          "headers": 0
+        },
+        "failedSamples": [
+          {
+            "status": "TimeoutError",
+            "code": 23,
+            "ms": 3000.37083
+          },
+          {
+            "status": "TimeoutError",
+            "code": 23,
+            "ms": 2999.1456019999996
+          },
+          {
+            "status": "TimeoutError",
+            "code": 23,
+            "ms": 2999.3693329999996
+          }
+        ],
+        "successfulSamples": [
+          {
+            "status": 200,
+            "ms": 282.075825
+          },
+          {
+            "status": 200,
+            "ms": 240.74549799999994
+          }
+        ]
+      },
+      {
+        "name": "https-default-dns",
+        "outcomes": {
+          "200": 23,
+          "timeout": 37
+        },
+        "p95Ms": 3001.3,
+        "stageCounts": {
+          "dns": 23,
+          "tcp": 23,
+          "tls": 23,
+          "headers": 23
+        },
+        "failedSamples": [
+          {
+            "status": "timeout",
+            "ms": 3000.11,
+            "stages": {
+              "reused": false
+            }
+          },
+          {
+            "status": "timeout",
+            "ms": 3000.73,
+            "stages": {
+              "reused": false
+            }
+          },
+          {
+            "status": "timeout",
+            "ms": 3000.09,
+            "stages": {
+              "reused": false
+            }
+          }
+        ],
+        "successfulSamples": [
+          {
+            "status": 200,
+            "ms": 1870.56,
+            "stages": {
+              "reused": false,
+              "dns": 1848.36,
+              "tcp": 1854,
+              "tls": 1862.34,
+              "headers": 1868.77
+            }
+          },
+          {
+            "status": 200,
+            "ms": 1881.46,
+            "stages": {
+              "reused": false,
+              "dns": 1857.83,
+              "tcp": 1867.53,
+              "tls": 1873.1,
+              "headers": 1881.31
+            }
+          }
+        ]
+      },
+      {
+        "name": "https-resolved-dns",
+        "outcomes": {
+          "200": 43,
+          "429": 17
+        },
+        "p95Ms": 277.43,
+        "stageCounts": {
+          "dns": 0,
+          "tcp": 60,
+          "tls": 60,
+          "headers": 60
+        },
+        "failedSamples": [],
+        "successfulSamples": [
+          {
+            "status": 200,
+            "ms": 278.32,
+            "stages": {
+              "reused": false,
+              "tcp": 50.06,
+              "tls": 86.54,
+              "headers": 278.23
+            }
+          },
+          {
+            "status": 200,
+            "ms": 277.76,
+            "stages": {
+              "reused": false,
+              "tcp": 49.47,
+              "tls": 88.11,
+              "headers": 277.68
+            }
+          }
+        ]
+      },
+      {
+        "name": "https-loopback-preserving-TLS-SNI",
+        "outcomes": {
+          "200": 43,
+          "429": 17
+        },
+        "p95Ms": 242.39,
+        "stageCounts": {
+          "dns": 0,
+          "tcp": 60,
+          "tls": 60,
+          "headers": 60
+        },
+        "failedSamples": [],
+        "successfulSamples": [
+          {
+            "status": 200,
+            "ms": 243.02,
+            "stages": {
+              "reused": false,
+              "tcp": 37.23,
+              "tls": 65.14,
+              "headers": 242.92
+            }
+          },
+          {
+            "status": 200,
+            "ms": 242.52,
+            "stages": {
+              "reused": false,
+              "tcp": 36.67,
+              "tls": 66.4,
+              "headers": 242.37
+            }
+          }
+        ]
+      }
+    ],
+    "resolutionFamilies": [
+      4
+    ],
+    "finishedAt": "2026-11-30T05:00:07.013Z"
+  },
+  "localOldProxy": {
+    "scope": "local loopback 60 concurrent health requests, existing limiter",
+    "outcomes": {
+      "200": 41,
+      "429": 19
+    },
+    "elapsedMs": 214
+  },
+  "localNewProxy": [
+    {
+      "count": 60,
+      "outcomes": {
+        "200": 60
+      },
+      "p95Ms": 863.01
+    },
+    {
+      "count": 120,
+      "outcomes": {
+        "200": 82,
+        "429": 38
+      },
+      "p95Ms": 1755.11
+    }
+  ],
+  "initialSetupStopped": {
+    "startedAt": "2026-11-30T05:07:52.294Z",
+    "scope": "Public HTTPS/WSS from generator co-located in the existing API container; excludes registration/login and Internet client latency",
+    "caps": {
+      "users": 61,
+      "auctions": 11,
+      "watchers": 50,
+      "maxHttpRequests": 750,
+      "maxResponseBytes": 10000000
+    },
+    "bursts": [],
+    "steady": [],
+    "stopReason": "Initial readiness failed",
+    "cleanup": {
+      "syntheticAuctionsCancelled": 0,
+      "syntheticUsersDisabled": 0,
+      "sessionsExpired": true
+    },
+    "requests": 1,
+    "responseBytes": 0,
+    "finishedAt": "2026-11-30T05:07:55.309Z"
+  },
+  "afterBidRetest": {
+    "startedAt": "2026-11-30T05:13:04.375Z",
+    "scope": "Public HTTPS/WSS from generator co-located in the existing API container; excludes registration/login and Internet client latency",
+    "caps": {
+      "users": 61,
+      "auctions": 11,
+      "watchers": 50,
+      "maxHttpRequests": 750,
+      "maxResponseBytes": 10000000
+    },
+    "bursts": [
+      {
+        "concurrency": 60,
+        "waves": [
+          {
+            "outcomes": {
+              "201": 1,
+              "BID_TOO_LOW": 59
+            },
+            "p50Ms": 361.32,
+            "p95Ms": 830.28,
+            "watchersReceiving": 50,
+            "delivery": {
+              "p50Ms": 186.89,
+              "p95Ms": 192.82
+            },
+            "dbRowsAdded": 1
+          },
+          {
+            "outcomes": {
+              "201": 1,
+              "BID_TOO_LOW": 59
+            },
+            "p50Ms": 142.02,
+            "p95Ms": 808.37,
+            "watchersReceiving": 50,
+            "delivery": {
+              "p50Ms": 54.24,
+              "p95Ms": 58.58
+            },
+            "dbRowsAdded": 1
+          },
+          {
+            "outcomes": {
+              "201": 1,
+              "BID_TOO_LOW": 59
+            },
+            "p50Ms": 132.92,
+            "p95Ms": 808.57,
+            "watchersReceiving": 50,
+            "delivery": {
+              "p50Ms": 48.27,
+              "p95Ms": 51.04
+            },
+            "dbRowsAdded": 1
+          }
+        ],
+        "resources": {
+          "cpuPercent": 8.9,
+          "availableMiB": 2642
+        },
+        "pass": true
+      }
+    ],
+    "steady": [
+      {
+        "bidders": 10,
+        "targetBidsPerSecond": 10,
+        "cycles": 6,
+        "attempts": 60,
+        "accepted": 60,
+        "committed": 60,
+        "p50Ms": 36.08,
+        "p95Ms": 46.85,
+        "resources": {
+          "cpuPercent": 5.9,
+          "availableMiB": 2633
+        },
+        "elapsedMs": 5047
+      }
+    ],
+    "watchers": 50,
+    "consistencyPass": true,
+    "cleanup": {
+      "syntheticAuctionsCancelled": 11,
+      "syntheticUsersDisabled": 61,
+      "sessionsExpired": true
+    },
+    "requests": 303,
+    "responseBytes": 48288,
+    "finishedAt": "2026-11-30T05:13:40.566Z"
+  },
+  "externalHealthRetest": {
+    "startedAt": "2026-11-30T05:15:32.926Z",
+    "scope": "Windows outside Azure, HTTPS health read, 60 requests at once",
+    "waves": [
+      {
+        "outcomes": {
+          "200": 60
+        },
+        "p95Ms": 1231.75
+      },
+      {
+        "outcomes": {
+          "200": 60
+        },
+        "p95Ms": 854.17
+      },
+      {
+        "outcomes": {
+          "200": 60
+        },
+        "p95Ms": 854.58
+      }
+    ],
+    "finishedAt": "2026-11-30T05:15:46.898Z"
+  },
+  "postAudit": {
+    "finalReady": true,
+    "syntheticAuctions": 33,
+    "priceOrWinnerMismatches": 0,
+    "proxyBidStatuses": {
+      "409": 177,
+      "201": 63
+    },
+    "probeFilesRemoved": true,
+    "privateCancelledAuctions": 33,
+    "disabledSyntheticUsers": 183,
+    "activeSyntheticSessions": 0,
+    "syntheticUsers": 183
+  },
+  "ci": {
+    "commit": "5a42e0b7f212e89c7e21f420988f024bb572c33f",
+    "push": "https://github.com/Giabao2110/BIDHUB/actions/runs/46358042197",
+    "pullRequest": "https://github.com/Giabao2110/BIDHUB/actions/runs/46358158119",
+    "conclusion": "success"
+  }
+}

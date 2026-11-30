@@ -11,6 +11,11 @@ private database/API ports were checked against the real host. See
 [deployment evidence and credit limits](docs/STAGING-VERIFICATION-2026-11-25.md).
 This is a course demo using Azure Students credit, not permanent free hosting.
 
+The [30 November timeout fix and bounded retest](docs/TIMEOUT-FIX-2026-11-30.md)
+verified three waves of 60 same-price bidders with 50 observers after fixing
+probe DNS fan-out and queuing finite proxy overflow. This is not a long-run
+capacity or production SLA claim.
+
 The API serves health, PostgreSQL-backed auth/CSRF, public auction reads, owner-only draft/publish, transactional bid placement, bid history and auction results. The auction detail client joins Socket.IO rooms, resyncs from REST and polls every 15 seconds when disconnected. It retries unconfirmed bids with the original key. Signed-in users can open My bids from the dashboard; administrators can look up auctions and accounts, cancel auctions and disable or enable accounts with an audit reason. The fixture preview is separate from the normal REST routes. Production deployment remains pending.
 
 Public categories are available from PostgreSQL at `GET /api/v1/categories`.
