@@ -28,8 +28,12 @@ function execute(binary, args, env = process.env, capture = false) {
 try {
   if (command !== 'accounts') {
     execute('docker', ['info', '--format', '{{.ServerVersion}}'], process.env, true);
-    const endpoint = process.env.DOCKER_HOST || JSON.parse(execute('docker',
-      ['context', 'inspect', '--format', '{{json .Endpoints.docker.Host}}'], process.env, true));
+    // Docker gives DOCKER_CONTEXT precedence over DOCKER_HOST.
+    const contextEndpoint = () => JSON.parse(execute('docker',
+      ['context', 'inspect', ...(process.env.DOCKER_CONTEXT ? [process.env.DOCKER_CONTEXT] : []),
+        '--format', '{{json .Endpoints.docker.Host}}'], process.env, true));
+    const endpoint = process.env.DOCKER_CONTEXT ? contextEndpoint() :
+      (process.env.DOCKER_HOST || contextEndpoint());
     if (!/^(npipe|unix):\/\//.test(endpoint)) throw new Error('MVP demo requires a local Docker endpoint.');
   }
   if (!existsSync(credentialsPath)) {
