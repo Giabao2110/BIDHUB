@@ -7,29 +7,30 @@ export function singleFlightLookup({ resolve = dns.promises.lookup, now = Date.n
   const cache = new Map();
   return (hostname, options, callback) => {
     const family = typeof options === 'number' ? options : options?.family ?? 0;
-    const key = hostname + ':' + family;
+    const policy = typeof options === 'object' ? options : {};
+    const key = hostname + ':' + family + ':' + (policy.hints ?? 0) + ':' + (policy.order ?? policy.verbatim ?? 'default');
     let entry = cache.get(key);
     if (!entry || (!entry.pending && entry.expires <= now())) {
       entry = { pending: true, expires: Infinity };
       cache.set(key, entry);
-      entry.promise = Promise.resolve().then(() => resolve(hostname, { all: true, family })).then(records => {
+      entry.promise = Promise.resolve().then(() => resolve(hostname, { ...policy, all: true, family })).then(records => {
         if (!records.length) throw new Error('DNS returned no addresses');
         entry.pending = false; entry.expires = now() + ttlMs;
         return records;
       }).catch(error => { if (cache.get(key) === entry) cache.delete(key); throw error; });
     }
     entry.promise.then(records => {
-      if (options?.all) callback(null, records);
+      if (options?.all) callback(null, records.map(record => ({ ...record })));
       else callback(null, records[0].address, records[0].family);
     }, error => callback(error));
   };
 }
 
 /** Keep normal TLS verification and a wall-clock deadline, including response body. */
-export function capacityHttp(origin, { timeoutMs = 3000, lookup = singleFlightLookup() } = {}) {
+export function capacityHttp(origin, { timeoutMs = 3000, lookup = singleFlightLookup(), family } = {}) {
   const base = new URL(origin);
   const client = base.protocol === 'https:' ? https : http;
-  const agent = new client.Agent({ keepAlive: true, maxSockets: 60, maxFreeSockets: 60, lookup });
+  const agent = new client.Agent({ keepAlive: true, maxSockets: 60, maxFreeSockets: 60, lookup, ...(family ? {family} : {}) });
   const send = (path, { method = 'GET', headers = {}, body } = {}) => new Promise(resolve => {
     const started = performance.now(); let done = false, stage = 'connect';
     const target = new URL(path, base);

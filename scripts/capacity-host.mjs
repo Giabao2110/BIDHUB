@@ -12,7 +12,8 @@ const run=randomUUID(), users=[], auctions=[], sockets=[];
 const report={startedAt:new Date().toISOString(),scope:'Public HTTPS/WSS from generator co-located in the existing API container; excludes registration/login and Internet client latency',
   caps:{users:61,auctions:11,watchers:50,maxHttpRequests:750,maxResponseBytes:10_000_000},bursts:[],steady:[]};
 let requests=0,bytes=0;
-const transport=capacityHttp(origin);
+// This Azure staging endpoint has an IPv4 A record; preserve public TLS/SNI.
+const transport=capacityHttp(origin,{family:4});
 const stats=v=>{const a=v.slice().sort((x,y)=>x-y);return {p50Ms:a.length?+a[Math.ceil(a.length*.5)-1].toFixed(2):null,p95Ms:a.length?+a[Math.ceil(a.length*.95)-1].toFixed(2):null};};
 function host(){const v=readFileSync('/proc/stat','utf8').split('\n')[0].split(/\s+/).slice(1).map(Number);
  return {ticks:v.reduce((a,b)=>a+b,0),idle:v[3]+v[4],availableMiB:+readFileSync('/proc/meminfo','utf8').match(/MemAvailable:\s+(\d+)/)[1]/1024};}

@@ -31,6 +31,16 @@ test('failed DNS is not cached and a subsequent attempt can recover', async () =
   assert.equal(await run(), '127.0.0.1');
 });
 
+test('DNS family/hints remain intact and consumers cannot mutate cached answers', async () => {
+  const seen=[];
+  const lookup=singleFlightLookup({resolve:async(name,options)=>{seen.push(options);return [{address:'127.0.0.1',family:4}];}});
+  const run=()=>new Promise((resolve,reject)=>lookup('fixture.invalid',{all:true,family:4,hints:32},(e,r)=>e?reject(e):resolve(r)));
+  (await run()).pop();
+  assert.equal((await run()).length,1);
+  assert.equal(seen.length,1);
+  assert.equal(seen[0].family,4);assert.equal(seen[0].hints,32);
+});
+
 test('transport preserves 60 HTTP outcomes and reports body timeout within the original deadline', async () => {
   const server = http.createServer((req,res) => {
     if(req.url === '/slow') { res.writeHead(200); res.flushHeaders(); return; }
