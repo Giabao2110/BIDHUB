@@ -33,6 +33,14 @@ Frontend-only preview: `npm ci`, then `npm run dev:web`. Open `/preview/auctions
 
 ## Start locally
 
+For the complete seeded MVP (Admin, Seller, Bidder and sample auctions), run
+`npm ci`, start Docker Desktop, then `npm run mvp`. Open
+<http://127.0.0.1:18081>. Run `npm run mvp:accounts` **in your own terminal**
+to view the generated local demo password. `npm run mvp:verify` exercises the
+real browser/API/database flow; `npm run mvp:stop` preserves the demo database.
+See [MVP demo instructions](docs/MVP-DEMO.md). These synthetic accounts exist
+only in an isolated local Compose project, not on the public Azure website.
+
 Requires Node.js 24, npm 11 and Docker Desktop (Linux containers) or a local PostgreSQL 17 instance.
 
 1. `npm ci`

@@ -25,7 +25,7 @@ try {
 
   const title = `CI auction ${token.slice(0, 8)}`;
   await page.getByLabel('Item title').fill(title);
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'CI recovery' });
+  await page.getByLabel('Category', { exact: true }).selectOption({ label: process.env.BIDHUB_SMOKE_CATEGORY ?? 'CI recovery' });
   await page.getByLabel('Description', { exact: true }).fill('A disposable auction used to verify the seller flow in CI.');
   await page.getByLabel('Starting bid (VND)').fill('1500000');
   await page.getByLabel('Bid increment (VND)').fill('100000');
