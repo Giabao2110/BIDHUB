@@ -45,21 +45,19 @@ Paths below are relative to `apps/api/src/`.
 | Close COMMIT failure | modules/bids/bid-service.test.ts | Deferred result trigger fails after result/status writes; full rollback, no event; retry writes one correct result |
 | Cancel holds row before close / close before cancel | modules/admin/concurrency.test.ts | Test UPDATE trigger pauses the first transaction with row locked; lifecycle SKIP LOCKED or HTTP cancel waits; assert terminal status/result/audit/event once |
 | HTTP bid commits before disable | modules/admin/concurrency.test.ts | Bid INSERT trigger plus recursive blocker barrier; disable waits on bidder, accepted history survives, sessions revoked and later HTTP bid denied |
-| Bid versus cancel, permission, session revoke, audit | modules/admin/routes.test.ts | Main baseline races HTTP requests with Promise.all; DB state/event assertions. Deterministic ordering and audit rollback coverage is pending in PR #23 |
+| Bid versus cancel, permission, session revoke, audit | modules/admin/routes.test.ts | HTTP blocker barriers force both bid/cancel queue orderings and last-admin contention; audit failure injection verifies rollback/no-event. Integrated via PR #23 |
 
 ## Pending review and remaining acceptance boundaries
 
-[PR #23](https://github.com/Giabao2110/BIDHUB/pull/23), head `2716e42`, is
-separate from this branch. On 25 November 2026 it was open, had no submitted
-reviews, and both `verify` checks succeeded. It adds deterministic bid/cancel
-queue ordering, last-admin self/cross-disable contention and injected audit
-failure rollback tests. Do not count those tests as merged until integration.
-Run this regression again on the combined main after that review and merge.
+[PR #23](https://github.com/Giabao2110/BIDHUB/pull/23), head `2716e42`,
+was merged into main `5d86ab5` on 25 November 2026. Its deterministic
+bid/cancel, last-admin and audit rollback tests are included in the baseline.
+This branch adds the remaining close and HTTP moderation ordering tests.
+Review and integration of this branch are still required before closing BH-19.
 
 This matrix documents current coverage, not a claim that every possible
 schedule is tested. The reverse disable-before-bid ordering has a direct service test, while
-bid-before-disable additionally exercises real HTTP moderation. Pending PR #23
-still needs integration and combined regression before closing BH-19. Successful tests do not establish
+bid-before-disable additionally exercises real HTTP moderation. Run combined regression again if the integration SHA changes. Successful tests do not establish
 load latency, staging readiness, frontend recovery or production safety.
 
 Barrier tests observe PostgreSQL lock waiters before releasing their blocker;
@@ -67,3 +65,10 @@ polling deadlines bound failure rather than assume an operation completed.
 Failure triggers live only in the isolated test schema. Do not copy them into
 application migrations. Existing transaction and lifecycle code is reused;
 no scheduler runner, realtime transport or CI configuration is added.
+
+The admin command runs test files sequentially (`--test-concurrency=1`). Their
+HTTP requests still run concurrently inside each barrier test. Account
+moderation deliberately uses one database-wide advisory key, so running two
+independent schema fixtures' moderation barriers simultaneously can block each
+other despite schema isolation. Serial file scheduling avoids that artificial
+cross-fixture dependency without weakening the contention assertions.
