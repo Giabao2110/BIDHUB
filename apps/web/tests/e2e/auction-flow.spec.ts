@@ -115,7 +115,7 @@ test("seller publishes through the UI and an outbid buyer receives a real 409 wi
     expect(rejected.status()).toBe(409);
     expect((await rejected.json()).error.code).toBe("BID_TOO_LOW");
     await expect(peerPage.getByRole("alert")).toContainText(
-      "The auction data or status has changed.",
+      "Check the latest price and bid increment before trying again.",
     );
     await expect(peerPage.getByLabel("Bid amount (VND)")).toHaveValue("100000");
     await peerPage.getByLabel("Bid amount (VND)").fill("110000");
