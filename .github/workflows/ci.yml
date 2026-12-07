@@ -57,6 +57,11 @@ jobs:
           if-no-files-found: ignore
       - run: docker build -f infra/Dockerfile.api -t bidhub-api:ci .
       - run: docker build -f infra/Dockerfile.web -t bidhub-web:ci .
+      - name: Verify the complete local MVP launcher and three-role demo
+        run: |
+          npm run mvp
+          npm run mvp:verify
+          npm run mvp:stop
       - name: Start full application and apply migrations twice
         env:
           DB_PASSWORD: ci_compose_only
@@ -114,3 +119,4 @@ jobs:
         run: |
           docker compose -f infra/compose.app.yaml -f infra/compose.monitoring.yaml logs --tail 80
           docker compose -f infra/compose.app.yaml -f infra/compose.monitoring.yaml down -v
+          if [ -f .bidhub-local/credentials.json ]; then npm run mvp:stop; fi
