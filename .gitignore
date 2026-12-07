@@ -9,3 +9,6 @@ playwright-report/
 *.log
 .DS_Store
 .idea/
+.bidhub-local/
+.capacity-private/
+.timeout-private/

@@ -5,3 +5,7 @@ node_modules
 .env
 .env.*
 coverage
+.bidhub-local
+*.log
+.timeout-private
+.capacity-private

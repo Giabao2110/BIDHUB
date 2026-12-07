@@ -1,5 +1,5 @@
 name: CI
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: node --test scripts/backup-retention.test.mjs
+      - run: node --test scripts/capacity-http.test.mjs
       - name: Verify PostgreSQL migrations, HTTP routes and contracts
         run: |
           npm run test:db --workspace @bidhub/api
@@ -37,6 +38,25 @@ jobs:
         run: npm run test:bids-db --workspace @bidhub/api
       - name: Verify moderation and personal bids in PostgreSQL
         run: npm run test:admin-db --workspace @bidhub/api
+      - name: Verify commit-only events, lost response retry and local fixture benchmark
+        env:
+          BIDHUB_BENCHMARK_OUTPUT: local-fixture-benchmark.json
+          BIDHUB_SOURCE_SHA: ${{ github.sha }}
+          BIDHUB_RESTART_OUTPUT: restart-regression.json
+          BIDHUB_DATABASE_PLACEMENT: local CI PostgreSQL Docker service over loopback
+        run: |
+          node node_modules/typescript/bin/tsc -p apps/api/tsconfig.integration.json
+          node --import tsx --test apps/api/test/integration.test.ts apps/api/test/restart.test.ts apps/api/test/benchmark.test.ts
+      - name: Upload bounded local fixture benchmark
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-fixture-benchmark
+          path: |
+            local-fixture-benchmark.json
+            restart-regression.json
+            restart-regression.json.api.log
+          if-no-files-found: warn
       - run: npm run build
       - name: Check frontend formatting
         run: npm run format:check --workspace @bidhub/web
@@ -46,6 +66,8 @@ jobs:
         run: npm run test:preview --workspace @bidhub/web
       - name: Run auction detail realtime browser tests
         run: npm run test:realtime --workspace @bidhub/web
+      - name: Run live PostgreSQL auction E2E on desktop and mobile
+        run: npm run test:e2e-db --workspace @bidhub/web
       - name: Upload browser failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
@@ -55,6 +77,11 @@ jobs:
           if-no-files-found: ignore
       - run: docker build -f infra/Dockerfile.api -t bidhub-api:ci .
       - run: docker build -f infra/Dockerfile.web -t bidhub-web:ci .
+      - name: Verify the complete local MVP launcher and three-role demo
+        run: |
+          npm run mvp
+          npm run mvp:verify
+          npm run mvp:stop
       - name: Start full application and apply migrations twice
         env:
           DB_PASSWORD: ci_compose_only
@@ -67,6 +94,7 @@ jobs:
           docker compose -f infra/compose.app.yaml exec -T api node apps/api/dist/database/migrate.js
           docker compose -f infra/compose.app.yaml exec -T api node apps/api/dist/database/migrate.js
           docker compose -f infra/compose.app.yaml up -d --build --wait web
+          node scripts/smoke-proxy-queue.mjs
           node scripts/smoke-compose.mjs
           node scripts/smoke-browser-socket.mjs
           node scripts/smoke-browser-auth.mjs
@@ -74,6 +102,7 @@ jobs:
           export BIDHUB_ADMIN_SMOKE_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("hex"))')"
           docker compose -f infra/compose.app.yaml exec -T -e NODE_ENV=test -e SEED_DEMO_PASSWORD="$BIDHUB_ADMIN_SMOKE_PASSWORD" api node apps/api/dist/database/seed.js
           node scripts/smoke-browser-auctions.mjs
+          npm run test:integration --workspace @bidhub/web
           docker compose -f infra/compose.app.yaml exec -T db psql -U bidhub -d bidhub -v ON_ERROR_STOP=1 -At < infra/restore-fingerprint.sql > /tmp/bidhub-expected.txt
           sh infra/backup.sh /tmp/bidhub-ci.dump
           sh infra/restore-test.sh /tmp/bidhub-ci.dump /tmp/bidhub-expected.txt
@@ -112,3 +141,4 @@ jobs:
         run: |
           docker compose -f infra/compose.app.yaml -f infra/compose.monitoring.yaml logs --tail 80
           docker compose -f infra/compose.app.yaml -f infra/compose.monitoring.yaml down -v
+          if [ -f .bidhub-local/credentials.json ]; then npm run mvp:stop; fi

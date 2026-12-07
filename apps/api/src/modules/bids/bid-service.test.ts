@@ -330,3 +330,76 @@ test('a failed PostgreSQL COMMIT rolls back the bid and auction update without p
   assert.equal(retry.auction.version, 1);
   assert.deepEqual(f.events, [retry.auction]);
 });
+
+test('a bid queued behind closing observes the committed result and cannot reopen the auction', async t => {
+  const f = await fixture(t);
+  await f.db.query('UPDATE auctions SET ends_at=clock_timestamp() WHERE id=$1', [f.input.auctionId]);
+  await f.db.query(`CREATE FUNCTION pause_close_result() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock(hashtextextended(current_schema(), 0));
+      RETURN NEW;
+    END $$;
+    CREATE TRIGGER pause_close_result BEFORE INSERT ON auction_results
+    FOR EACH ROW EXECUTE FUNCTION pause_close_result()`);
+  const locker = await f.db.connect();
+  let closing: Promise<number> | undefined;
+  let bid: Promise<PromiseSettledResult<PlaceBidResult>[]> | undefined;
+  try {
+    await locker.query('BEGIN');
+    await locker.query('SELECT pg_advisory_xact_lock(hashtextextended(current_schema(), 0))');
+    closing = processAuctionLifecycle(f.db, snapshot => { f.events.push(snapshot); });
+    await waitForLockWaiters(f.db, 1); // Closing holds the auction lock, paused before result insert.
+    bid = Promise.allSettled([f.submit()]);
+    await waitForLockWaiters(f.db, 2); // Bid must now be waiting for the closing transaction.
+    assert.equal(f.events.length, 0);
+    assert.equal((await f.db.query('SELECT 1 FROM auction_results')).rowCount, 0);
+    await locker.query('COMMIT');
+  } finally {
+    await locker.query('ROLLBACK');
+    locker.release();
+    await Promise.allSettled([closing, bid]);
+  }
+  assert.equal(await closing, 1);
+  const [attempt] = await bid!;
+  assert.equal(attempt.status, 'rejected');
+  if (attempt.status === 'rejected') {
+    assert.ok(attempt.reason instanceof BidError);
+    assert.equal(attempt.reason.code, 'AUCTION_NOT_ACTIVE');
+  }
+  assert.equal((await f.db.query('SELECT 1 FROM bids')).rowCount, 0);
+  assert.deepEqual((await f.db.query('SELECT status,version,highest_bidder_id FROM auctions WHERE id=$1', [f.input.auctionId])).rows,
+    [{ status: 'ENDED', version: 1, highest_bidder_id: null }]);
+  assert.deepEqual((await f.db.query('SELECT winner_id,winning_bid_id,final_price_vnd FROM auction_results')).rows,
+    [{ winner_id: null, winning_bid_id: null, final_price_vnd: null }]);
+  assert.deepEqual(f.events.map(s => [s.id,s.status,s.version]), [[f.input.auctionId,'ENDED',1]]);
+  assert.equal(await processAuctionLifecycle(f.db, () => assert.fail('duplicate close event')), 0);
+});
+
+test('failed close COMMIT rolls back result and auction state without publishing; retry closes once', async t => {
+  const f = await fixture(t);
+  const accepted = await f.submit();
+  await f.db.query('UPDATE auctions SET ends_at=clock_timestamp() WHERE id=$1', [f.input.auctionId]);
+  const before = (await f.db.query('SELECT * FROM auctions WHERE id=$1', [f.input.auctionId])).rows;
+  const beforeBids = (await f.db.query('SELECT * FROM bids')).rows;
+  const beforeEvents = [...f.events];
+  // A deferred trigger fails at COMMIT, after both result insertion and status update.
+  await f.db.query(`CREATE FUNCTION reject_close_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN RAISE EXCEPTION 'Injected close commit failure'; END $$;
+    CREATE CONSTRAINT TRIGGER reject_close_commit AFTER INSERT ON auction_results
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION reject_close_commit()`);
+  try {
+    await assert.rejects(processAuctionLifecycle(f.db, snapshot => { f.events.push(snapshot); }), { code: 'P0001' });
+    assert.deepEqual((await f.db.query('SELECT * FROM auctions WHERE id=$1', [f.input.auctionId])).rows, before);
+    assert.deepEqual((await f.db.query('SELECT * FROM bids')).rows, beforeBids);
+    assert.equal((await f.db.query('SELECT 1 FROM auction_results')).rowCount, 0);
+    assert.deepEqual(f.events, beforeEvents);
+  } finally {
+    await f.db.query('DROP TRIGGER reject_close_commit ON auction_results');
+    await f.db.query('DROP FUNCTION reject_close_commit()');
+  }
+  assert.equal(await processAuctionLifecycle(f.db, snapshot => { f.events.push(snapshot); }), 1);
+  assert.equal(await processAuctionLifecycle(f.db, () => assert.fail('duplicate event')), 0);
+  assert.deepEqual((await f.db.query('SELECT winner_id,winning_bid_id,final_price_vnd FROM auction_results')).rows,
+    [{ winner_id: f.input.bidderId, winning_bid_id: accepted.bidId, final_price_vnd: '100' }]);
+  assert.deepEqual(f.events.slice(beforeEvents.length).map(s => [s.status,s.version]), [['ENDED',2]]);
+});
