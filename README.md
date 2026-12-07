@@ -4,6 +4,12 @@ Real-Time Auction Platform — Web Application Development project.
 
 ## Current status
 
+The December integration candidate combines the existing infrastructure/demo,
+frontend acceptance and backend contention branches. See the
+[final MVP release checklist](docs/FINAL-MVP-2026-12-08.md) for the exact scope,
+reproduction commands and acceptance gates. A merged/tested candidate does not
+by itself establish public deployment or the team's manual acceptance.
+
 Staging deployed on 25 November 2026:
 [BIDHUB on Azure + DuckDNS](https://bidhub.duckdns.org/).
 HTTPS/WSS, two-browser registration/publish/bid, protected session cookies and
