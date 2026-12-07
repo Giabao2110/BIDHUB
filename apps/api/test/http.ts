@@ -54,7 +54,10 @@ export async function startTestApi(t: TestContext, webOrigin = 'http://localhost
       }
       const response = await request(path, { ...init, headers });
       for (const header of response.headers.getSetCookie()) {
-        const [name, value] = header.split(';', 1)[0].split('=');
+        const pair = header.split(';', 1)[0];
+        assert.ok(pair);
+        const [name, value] = pair.split('=');
+        assert.ok(name);
         if (value) cookies.set(name, value);
         else cookies.delete(name);
       }
@@ -84,7 +87,7 @@ export async function startTestApi(t: TestContext, webOrigin = 'http://localhost
     };
   }
 
-  return { db, request, client };
+  return { db, request, client, server, origin: `http://127.0.0.1:${address.port}` };
 }
 
 export async function expectError(response: Response, status: number, code: string) {

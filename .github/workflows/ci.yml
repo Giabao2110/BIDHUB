@@ -38,6 +38,25 @@ jobs:
         run: npm run test:bids-db --workspace @bidhub/api
       - name: Verify moderation and personal bids in PostgreSQL
         run: npm run test:admin-db --workspace @bidhub/api
+      - name: Verify commit-only events, lost response retry and local fixture benchmark
+        env:
+          BIDHUB_BENCHMARK_OUTPUT: local-fixture-benchmark.json
+          BIDHUB_SOURCE_SHA: ${{ github.sha }}
+          BIDHUB_RESTART_OUTPUT: restart-regression.json
+          BIDHUB_DATABASE_PLACEMENT: local CI PostgreSQL Docker service over loopback
+        run: |
+          node node_modules/typescript/bin/tsc -p apps/api/tsconfig.integration.json
+          node --import tsx --test apps/api/test/integration.test.ts apps/api/test/restart.test.ts apps/api/test/benchmark.test.ts
+      - name: Upload bounded local fixture benchmark
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-fixture-benchmark
+          path: |
+            local-fixture-benchmark.json
+            restart-regression.json
+            restart-regression.json.api.log
+          if-no-files-found: warn
       - run: npm run build
       - name: Check frontend formatting
         run: npm run format:check --workspace @bidhub/web

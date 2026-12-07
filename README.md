@@ -61,6 +61,10 @@ Open http://localhost:5173. API liveness: http://localhost:3000/api/v1/health/li
 
 ## Checks
 
+Run `npm run verify:local` for one local Docker PostgreSQL integration suite
+and a bounded fixture benchmark, with per-step logs, raw samples and cleanup.
+See [local integration prerequisites, assertions and benchmark limits](docs/LOCAL-INTEGRATION.md).
+
 `npm run doctor` checks Node, installed dependencies, local env file, Docker Compose and the Docker Engine without changing the environment. A failure exits nonzero and prints the next setup step.
 
 `npm run typecheck` · `npm test` · `npm run build`
