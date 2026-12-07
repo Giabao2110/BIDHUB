@@ -26,6 +26,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: node --test scripts/backup-retention.test.mjs
+      - run: node --test scripts/capacity-http.test.mjs
       - name: Verify PostgreSQL migrations, HTTP routes and contracts
         run: |
           npm run test:db --workspace @bidhub/api
@@ -74,6 +75,7 @@ jobs:
           docker compose -f infra/compose.app.yaml exec -T api node apps/api/dist/database/migrate.js
           docker compose -f infra/compose.app.yaml exec -T api node apps/api/dist/database/migrate.js
           docker compose -f infra/compose.app.yaml up -d --build --wait web
+          node scripts/smoke-proxy-queue.mjs
           node scripts/smoke-compose.mjs
           node scripts/smoke-browser-socket.mjs
           node scripts/smoke-browser-auth.mjs

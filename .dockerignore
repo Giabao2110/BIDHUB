@@ -7,3 +7,5 @@ node_modules
 coverage
 .bidhub-local
 *.log
+.timeout-private
+.capacity-private
