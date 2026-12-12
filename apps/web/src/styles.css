@@ -100,7 +100,7 @@ svg {
 .skip-link:focus {
   top: 12px;
 }
-.preview-banner {
+.announcement-banner {
   background: var(--ink);
   color: #ffffff;
   min-height: 34px;
@@ -113,7 +113,7 @@ svg {
   padding: 8px 16px;
   text-align: center;
 }
-.preview-dot {
+.announcement-dot {
   width: 6px;
   height: 6px;
   background: var(--coral);
@@ -377,21 +377,6 @@ svg {
   margin: 19px 0;
   font-size: 11px;
   color: var(--muted);
-}
-.preview-control {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.preview-control select {
-  font-size: 11px;
-  padding: 6px;
-  min-height: 32px;
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  color: var(--muted);
-  max-width: 155px;
 }
 .inline-button {
   border: 0;
@@ -1051,7 +1036,7 @@ textarea::placeholder {
   }
 }
 @media (max-width: 760px) {
-  .preview-banner {
+  .announcement-banner {
     font-size: 11px;
     gap: 6px;
     flex-wrap: wrap;
@@ -1145,16 +1130,6 @@ textarea::placeholder {
     align-items: flex-start;
     font-size: 11px;
     gap: 8px;
-  }
-  .preview-control {
-    font-size: 11px;
-    gap: 6px;
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .preview-control select {
-    max-width: 145px;
-    font-size: 11px;
   }
   .auction-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1329,7 +1304,7 @@ textarea::placeholder {
   .header-inner nav {
     gap: 28px;
   }
-  .preview-banner {
+  .announcement-banner {
     line-height: 1.5;
   }
 }
@@ -1369,11 +1344,11 @@ fieldset:disabled {
   max-width: 140px;
   overflow-wrap: anywhere;
 }
-.preview-banner a {
+.announcement-banner a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.preview-banner a:hover {
+.announcement-banner a:hover {
   color: white;
 }
 .live-heading {
@@ -1518,7 +1493,7 @@ fieldset:disabled {
 .site-header {
   background: var(--paper);
 }
-.preview-banner {
+.announcement-banner {
   background: var(--ink);
   font-weight: 400;
 }
