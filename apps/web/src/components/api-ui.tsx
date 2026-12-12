@@ -28,9 +28,6 @@ export function ApiErrorPanel({
             Try again
           </button>
         )}
-        <Link className="text-link" to="/preview/auctions">
-          View preview
-        </Link>
       </div>
     </section>
   );

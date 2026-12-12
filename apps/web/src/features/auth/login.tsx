@@ -62,8 +62,7 @@ export function Login({ register = false }: { register?: boolean }) {
         </p>
         {!!auth.error && (
           <p className="notice" role="status">
-            We could not restore your session. Try signing in again. Sample data
-            is only available in the preview.
+            We could not restore your session. Try signing in again.
           </p>
         )}
         <form

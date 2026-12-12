@@ -10,10 +10,9 @@ import {
 import type { User } from "../../lib/models";
 
 const sessionKey = ["session"];
-function useSessionQuery(enabled: boolean) {
+function useSessionQuery() {
   return useQuery({
     queryKey: sessionKey,
-    enabled,
     staleTime: 0,
     retry: false,
     queryFn: async ({ signal }) => {
@@ -44,18 +43,11 @@ const AuthContext = createContext<{
   logout: () => Promise<void>;
 } | null>(null);
 
-export function AuthProvider({
-  children,
-  preview = false,
-}: {
-  children: ReactNode;
-  preview?: boolean;
-}) {
-  const query = useSessionQuery(!preview);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const query = useSessionQuery();
   const client = useQueryClient();
   // Private queries are removed before resolving a new identity, including cross-tab changes.
   useEffect(() => {
-    if (preview) return;
     const synchronize = () => {
       client.setQueryData(sessionKey, null);
       void client.cancelQueries({ queryKey: ["private"] });
@@ -70,7 +62,7 @@ export function AuthProvider({
     return () => {
       channel?.close();
     };
-  }, [preview, client]);
+  }, [client]);
   const notify = () => {
     if (typeof BroadcastChannel !== "undefined") {
       const channel = new BroadcastChannel("bidhub-auth");
@@ -85,9 +77,9 @@ export function AuthProvider({
   return (
     <AuthContext.Provider
       value={{
-        user: preview ? null : (query.data ?? null),
-        loading: !preview && query.isPending,
-        error: preview ? null : query.error,
+        user: query.data ?? null,
+        loading: query.isPending,
+        error: query.error,
         refresh: () => query.refetch(),
         authenticate: async (path, input) => {
           await client.cancelQueries({ queryKey: sessionKey });

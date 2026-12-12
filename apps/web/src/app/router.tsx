@@ -7,13 +7,6 @@ import { CreateAuction } from "../features/auctions/create";
 import { Dashboard } from "../features/auctions/dashboard";
 import { MyBids } from "../features/auctions/my-bids";
 import { Moderation } from "../features/admin/moderation";
-import {
-  AuctionList as PreviewList,
-  AuctionDetail as PreviewDetail,
-} from "../features/preview/browse";
-import { CreateAuction as PreviewCreate } from "../features/preview/create";
-import { Dashboard as PreviewDashboard } from "../features/preview/dashboard";
-import { Login as PreviewLogin } from "../features/preview/login";
 const notFound = (
   <section className="state-panel">
     <p className="eyebrow">404</p>
@@ -82,19 +75,6 @@ export const router = createBrowserRouter([
           </RequireAuth>
         ),
       },
-      { path: "*", element: notFound },
-    ],
-  },
-  {
-    path: "/preview",
-    element: <AppShell preview />,
-    children: [
-      { index: true, element: <Navigate to="/preview/auctions" replace /> },
-      { path: "auctions", element: <PreviewList /> },
-      { path: "auctions/new", element: <PreviewCreate /> },
-      { path: "auctions/:id", element: <PreviewDetail /> },
-      { path: "login", element: <PreviewLogin /> },
-      { path: "dashboard", element: <PreviewDashboard /> },
       { path: "*", element: notFound },
     ],
   },
